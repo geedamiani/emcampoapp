@@ -20,9 +20,10 @@ interface PlayerFormProps {
   ownerId: string
   onClose: () => void
   onRefresh?: () => void
+  onDelete?: () => void
 }
 
-export function PlayerForm({ player, ownerId, onClose, onRefresh }: PlayerFormProps) {
+export function PlayerForm({ player, ownerId, onClose, onRefresh, onDelete }: PlayerFormProps) {
   const [name, setName] = useState(player?.name || '')
   const [position, setPosition] = useState(player?.position || '')
   const [isLoading, setIsLoading] = useState(false)
@@ -115,6 +116,11 @@ export function PlayerForm({ player, ownerId, onClose, onRefresh }: PlayerFormPr
           {isLoading ? 'Salvando...' : (isEditing ? 'Atualizar' : 'Cadastrar')}
         </Button>
       </div>
+      {onDelete && (
+        <Button type="button" variant="ghost" className="h-11 text-destructive hover:text-destructive" onClick={onDelete}>
+          Excluir jogador
+        </Button>
+      )}
     </form>
   )
 }

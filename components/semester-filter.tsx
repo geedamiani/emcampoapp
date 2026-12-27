@@ -30,8 +30,8 @@ export function SemesterFilter({ availableSemesters, defaultSemester }: Semester
   const semesterParam = searchParams.get('semester')
   const isValidParam =
     semesterParam === 'all' ||
-    semesterParam === defaultSemester ||
-    (semesterParam !== null && availableSemesters.includes(semesterParam))
+    // Any year: the first match of a new year changes the URL before this list refreshes.
+    (semesterParam !== null && /^\d{4}$/.test(semesterParam))
   const currentSemester = isValidParam && semesterParam ? semesterParam : defaultSemester
 
   // Sync URL when semester is missing or invalid (e.g. first load)
@@ -49,10 +49,11 @@ export function SemesterFilter({ availableSemesters, defaultSemester }: Semester
     router.push(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  // Build year options: include current year even if no matches yet
-  const yearOptions = availableSemesters.includes(defaultSemester)
-    ? availableSemesters
-    : [defaultSemester, ...availableSemesters].sort((a, b) => Number(b) - Number(a))
+  const yearOptions = Array.from(new Set([
+    ...availableSemesters,
+    defaultSemester,
+    ...(currentSemester === 'all' ? [] : [currentSemester]),
+  ])).sort((a, b) => Number(b) - Number(a))
 
   return (
     <div className="ml-auto flex items-center gap-2">

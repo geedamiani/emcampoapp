@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useRef, useTransition } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { MatchForm } from '@/components/match-form'
@@ -284,12 +284,16 @@ export function MatchesList({
   const [formMode, setFormMode] = useState<'create' | 'edit' | 'score'>('create')
   const [lineupSheetOpen, setLineupSheetOpen] = useState(false)
   const [lineupMatch, setLineupMatch] = useState<Match | null>(null)
+  const [lineupDirty, setLineupDirty] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [currentOpponents, setCurrentOpponents] = useState(opponents)
   const [currentPlayers, setCurrentPlayers] = useState(players)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const today = todayISO()
   const openedRegistrar = useRef<string | null>(null)
 
@@ -331,6 +335,29 @@ export function MatchesList({
     startTransition(() => {
       router.refresh()
     })
+  }
+
+  /** A match saved outside the selected year would vanish from the list, so follow it. */
+  const showYearOf = (matchDate: string) => {
+    const year = matchDate.slice(0, 4)
+    const current = searchParams.get('semester')
+    if (current === 'all' || current === year) return
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('semester', year)
+    params.delete('registrar')
+    params.delete('action')
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+  }
+
+  const closeLineup = () => {
+    setLineupSheetOpen(false)
+    setLineupDirty(false)
+    setDiscardOpen(false)
+  }
+
+  const requestCloseLineup = () => {
+    if (lineupDirty) setDiscardOpen(true)
+    else closeLineup()
   }
 
   const handleDelete = async () => {
@@ -507,15 +534,22 @@ export function MatchesList({
             onOpponentsChange={setCurrentOpponents}
             onRefresh={refreshData}
             onSaved={(result) => {
-              if (formMode === 'score' && result.status === 'played' && editingMatch) {
-                setLineupMatch({
-                  ...editingMatch,
-                  status: 'played',
-                  goals_for: result.goalsFor,
-                  goals_against: result.goalsAgainst,
-                })
-                setLineupSheetOpen(true)
-              }
+              if (result.status !== 'played') return
+              showYearOf(result.matchDate)
+              if (formMode === 'edit' || !result.id) return
+              const opponentName = currentOpponents.find(o => o.id === result.opponentId)?.name
+              setLineupMatch({
+                match_events: [],
+                match_players: [],
+                ...editingMatch,
+                id: result.id,
+                match_date: result.matchDate,
+                opponent_teams: opponentName ? { name: opponentName } : editingMatch?.opponent_teams ?? null,
+                status: 'played',
+                goals_for: result.goalsFor,
+                goals_against: result.goalsAgainst,
+              })
+              setLineupSheetOpen(true)
             }}
           />
         </SheetContent>
@@ -524,7 +558,7 @@ export function MatchesList({
 
       {/* Lineup Sheet */}
       {!readOnly && (
-      <Sheet open={lineupSheetOpen} onOpenChange={setLineupSheetOpen}>
+      <Sheet open={lineupSheetOpen} onOpenChange={(open) => { if (!open) requestCloseLineup() }}>
         <SheetContent side="bottom" className="bg-background border-border rounded-t-2xl max-h-[90svh] overflow-y-auto">
           <SheetHeader className="mb-4">
             <SheetTitle className="text-foreground">
@@ -534,6 +568,7 @@ export function MatchesList({
           {lineupMatch && (
             <MatchLineup
               matchId={lineupMatch.id}
+              goalsFor={lineupMatch.goals_for}
               players={currentPlayers}
               ownerId={ownerId}
               existingMatchPlayers={(lineupMatch.match_players || []).map(mp => ({
@@ -541,13 +576,34 @@ export function MatchesList({
                 starter: mp.was_starter ?? mp.starter ?? false,
               }))}
               existingEvents={lineupMatch.match_events || []}
-              onClose={() => setLineupSheetOpen(false)}
+              onClose={requestCloseLineup}
+              onSaved={closeLineup}
+              onDirtyChange={setLineupDirty}
               onPlayersChange={setCurrentPlayers}
               onRefresh={refreshData}
             />
           )}
         </SheetContent>
       </Sheet>
+      )}
+
+      {!readOnly && (
+      <AlertDialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <AlertDialogContent className="bg-card border-border max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-foreground">Sair sem salvar?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A escalação e os gols que você mudou serão perdidos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-border text-foreground">Continuar editando</AlertDialogCancel>
+            <AlertDialogAction onClick={closeLineup} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Sair sem salvar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       )}
 
       {/* Delete Match Dialog */}

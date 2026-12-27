@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { authErrorMessage } from '@/lib/auth-errors'
 import { acceptInviteAction } from '@/app/auth/aceitar-convite/actions'
 
 function SignUpForm() {
@@ -75,12 +76,7 @@ function SignUpForm() {
         setError('Erro ao criar conta. Tente novamente.')
       }
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : 'Ocorreu um erro'
-      if (errorMessage.toLowerCase().includes('rate limit')) {
-        setError('Limite de e-mails excedido. Aguarde alguns minutos e tente novamente.')
-      } else {
-        setError(errorMessage)
-      }
+      setError(authErrorMessage(error))
     } finally {
       setIsLoading(false)
     }

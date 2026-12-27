@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { authErrorMessage } from '@/lib/auth-errors'
 
 function LoginForm() {
   const [email, setEmail] = useState('')
@@ -33,7 +34,7 @@ function LoginForm() {
       if (error) throw error
       router.push(redirectTo)
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'Ocorreu um erro')
+      setError(authErrorMessage(error))
     } finally {
       setIsLoading(false)
     }

@@ -221,9 +221,11 @@ export function OpponentsList({ opponents, ownerId, readOnly = false }: { oppone
             <rect x="6" y="4" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.5" />
           </svg>
           <p className="text-sm text-muted-foreground">Nenhum adversário cadastrado</p>
-          <Button onClick={handleAdd} variant="ghost" size="sm" className="mt-2 text-primary hover:text-primary">
-            Cadastrar primeiro adversário
-          </Button>
+          {!readOnly && (
+            <Button onClick={handleAdd} variant="ghost" size="sm" className="mt-2 text-primary hover:text-primary">
+              Cadastrar primeiro adversário
+            </Button>
+          )}
         </div>
       ) : displayedOpponents.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-12">
@@ -231,7 +233,7 @@ export function OpponentsList({ opponents, ownerId, readOnly = false }: { oppone
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
                 <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
@@ -239,69 +241,51 @@ export function OpponentsList({ opponents, ownerId, readOnly = false }: { oppone
                     Adversário <SortIcon active={sortKey === 'name'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-12 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-[60px] px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('total')} className="inline-flex items-center hover:text-foreground transition-colors">
                     Jogos <SortIcon active={sortKey === 'total'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-10 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-10 px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('w')} className="inline-flex items-center hover:text-foreground transition-colors">
                     V <SortIcon active={sortKey === 'w'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-10 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-10 px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('d')} className="inline-flex items-center hover:text-foreground transition-colors">
                     E <SortIcon active={sortKey === 'd'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-10 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-10 px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('l')} className="inline-flex items-center hover:text-foreground transition-colors">
                     D <SortIcon active={sortKey === 'l'} dir={sortDir} />
                   </button>
                 </th>
-                {!readOnly && <th className="w-16" />}
               </tr>
             </thead>
             <tbody>
               {displayedOpponents.map((opponent) => {
                 const record = getRecord(opponent.matches)
                 return (
-                  <tr key={opponent.id} className="border-b border-border last:border-0">
+                  <tr
+                    key={opponent.id}
+                    className={cn('border-b border-border last:border-0', !readOnly && 'cursor-pointer transition-colors active:bg-secondary/50')}
+                    onClick={readOnly ? undefined : () => handleEdit(opponent)}
+                  >
                     <td className="px-3 py-2.5">
-                      <p className="truncate text-sm font-medium text-foreground">{opponent.name}</p>
+                      {readOnly ? (
+                        <p className="truncate text-sm font-medium text-foreground">{opponent.name}</p>
+                      ) : (
+                        // The click bubbles to the row. The button keeps it reachable by keyboard and VoiceOver.
+                        <button type="button" aria-label={`Editar ${opponent.name}`} className="block w-full truncate text-left text-sm font-medium text-foreground">
+                          {opponent.name}
+                        </button>
+                      )}
                     </td>
-                    <td className="px-2 py-2.5 text-center text-sm font-bold text-foreground">{record.total}</td>
-                    <td className="px-2 py-2.5 text-center text-sm font-bold text-primary">{record.w}</td>
-                    <td className="px-2 py-2.5 text-center text-sm font-bold text-muted-foreground">{record.d}</td>
-                    <td className="px-2 py-2.5 text-center text-sm font-bold text-destructive">{record.l}</td>
-                    {!readOnly && (
-                      <td className="px-2 py-2.5">
-                        <div className="flex items-center justify-end gap-0.5">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                            onClick={() => handleEdit(opponent)}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                            </svg>
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => setDeleteId(opponent.id)}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <polyline points="3 6 5 6 21 6" />
-                              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
-                            </svg>
-                          </Button>
-                        </div>
-                      </td>
-                    )}
+                    <td className="px-1 py-2.5 text-center text-sm font-bold text-foreground">{record.total}</td>
+                    <td className="px-1 py-2.5 text-center text-sm font-bold text-primary">{record.w}</td>
+                    <td className="px-1 py-2.5 text-center text-sm font-bold text-muted-foreground">{record.d}</td>
+                    <td className="px-1 py-2.5 text-center text-sm font-bold text-destructive">{record.l}</td>
                   </tr>
                 )
               })}
@@ -336,6 +320,16 @@ export function OpponentsList({ opponents, ownerId, readOnly = false }: { oppone
                 {isLoading ? 'Salvando...' : (editingOpponent ? 'Atualizar' : 'Cadastrar')}
               </Button>
             </div>
+            {editingOpponent && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-11 text-destructive hover:text-destructive"
+                onClick={() => { setSheetOpen(false); setDeleteId(editingOpponent.id) }}
+              >
+                Excluir adversário
+              </Button>
+            )}
           </form>
         </SheetContent>
       </Sheet>
@@ -345,9 +339,9 @@ export function OpponentsList({ opponents, ownerId, readOnly = false }: { oppone
       <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <AlertDialogContent className="bg-card border-border max-w-sm">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-foreground">Excluir adversário?</AlertDialogTitle>
+            <AlertDialogTitle className="text-foreground">Excluir {opponents.find(o => o.id === deleteId)?.name ?? 'adversário'}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Essa ação não pode ser desfeita. Todas as partidas contra esse time também serão excluídas.
+              Essa ação não pode ser desfeita. Todas as partidas contra esse time, de todos os anos, também serão excluídas.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

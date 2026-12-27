@@ -41,6 +41,8 @@ interface MatchFormProps {
   onRefresh?: () => void
   onSaved?: (result: {
     id: string
+    opponentId: string
+    matchDate: string
     status: 'scheduled' | 'played'
     goalsFor: number
     goalsAgainst: number
@@ -73,7 +75,7 @@ export function MatchForm({
 }: MatchFormProps) {
   const [opponents, setOpponents] = useState(initialOpponents)
   const [opponentId, setOpponentId] = useState(match ? opponentIdOf(match) : '')
-  const [matchDate, setMatchDate] = useState(match?.match_date || '')
+  const [matchDate, setMatchDate] = useState(match?.match_date || todayISO())
   const [goalsFor, setGoalsFor] = useState(match?.goals_for?.toString() || '0')
   const [goalsAgainst, setGoalsAgainst] = useState(match?.goals_against?.toString() || '0')
   const [isFuture, setIsFuture] = useState(mode !== 'score' && match?.status === 'scheduled')
@@ -131,6 +133,7 @@ export function MatchForm({
         user_id: ownerId,
       }
 
+      let savedId = match?.id ?? ''
       if (isEditing) {
         const { error } = await withTimeout(supabase.from('matches').update(payload).eq('id', match.id))
         if (error) {
@@ -139,7 +142,8 @@ export function MatchForm({
         }
         toast.success(isFuture ? 'Partida agendada' : mode === 'score' ? 'Placar salvo' : 'Partida atualizada')
       } else {
-        const { error } = await withTimeout(supabase.from('matches').insert(payload))
+        const { data, error } = await withTimeout(supabase.from('matches').insert(payload).select('id').single())
+        savedId = data?.id ?? ''
         if (error) {
           toast.error(error.message || 'Erro ao registrar partida')
           return
@@ -148,7 +152,9 @@ export function MatchForm({
       }
 
       onSaved?.({
-        id: match?.id ?? '',
+        id: savedId,
+        opponentId,
+        matchDate: matchDate.trim(),
         status,
         goalsFor: goalsForValue,
         goalsAgainst: goalsAgainstValue,
@@ -242,9 +248,9 @@ export function MatchForm({
           onCheckedChange={handleFutureChange}
         />
       </div>
-      {mode === 'score' && !isFuture && (
+      {(mode === 'score' || !isEditing) && !isFuture && (
         <p className="text-xs text-muted-foreground">
-          Depois de salvar, você escala quem jogou e lança gols e assistências, como sempre.
+          Depois de salvar, você escala quem jogou e lança gols e assistências.
         </p>
       )}
       <div className="flex gap-3 pt-2">
