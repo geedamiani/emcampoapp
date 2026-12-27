@@ -6,6 +6,7 @@
 import React, { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { BottomNav } from '@/components/bottom-nav'
+import { CreateTeamCard } from '@/components/create-team-card'
 import { PublicHeader } from '@/components/public-header'
 import { SemesterFilter } from '@/components/semester-filter'
 import { getDefaultSemester, getSemestersWithMatches } from '@/lib/semester'
@@ -42,15 +43,12 @@ export default async function PublicSlugLayout({
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <PublicHeader teamName={teamName} />
-      <div className="w-full border-b border-border bg-muted/30 px-4 py-2">
-        <div className="mx-auto flex w-full max-w-lg items-center justify-end">
-          <Suspense fallback={null}>
-            <SemesterFilter availableSemesters={availableSemesters} defaultSemester={defaultSemester} />
-          </Suspense>
-        </div>
-      </div>
+      <Suspense fallback={null}>
+        <SemesterFilter availableSemesters={availableSemesters} defaultSemester={defaultSemester} />
+      </Suspense>
       <main className="flex-1 pb-nav">
         {children}
+        <CreateTeamCard />
       </main>
       <BottomNav publicBaseHref={`/${share.slug}`} />
     </div>
