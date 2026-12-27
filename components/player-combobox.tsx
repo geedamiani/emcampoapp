@@ -20,7 +20,7 @@ export interface LineupPlayerOption {
 type Row =
   | { type: 'player'; id: string; name: string; position: string | null }
   | { type: 'create'; name: string }
-  | { type: 'position'; position: string | null; label: string }
+  | { type: 'position'; position: string; label: string }
 
 interface PlayerComboboxProps {
   players: LineupPlayerOption[]
@@ -71,10 +71,11 @@ export function PlayerCombobox({
   const exact = findExactOpponent(roster, query)
   const alreadyAdded = !!exact && exclude.has(exact.id)
 
-  const positionRows: Row[] = [
-    ...PLAYER_POSITIONS.map((position) => ({ type: 'position' as const, position, label: position })),
-    { type: 'position' as const, position: null, label: 'Pular' },
-  ]
+  const positionRows: Row[] = PLAYER_POSITIONS.map((position) => ({
+    type: 'position' as const,
+    position,
+    label: position,
+  }))
 
   const rows: Row[] = pendingCreateName
     ? positionRows
@@ -117,7 +118,7 @@ export function PlayerCombobox({
     onPlayersChange?.(Array.from(byId.values()))
   }
 
-  const createNamedPlayer = async (name: string, position: string | null) => {
+  const createNamedPlayer = async (name: string, position: string) => {
     if (isCreatingRef.current) return
     isCreatingRef.current = true
     setIsCreating(true)
@@ -346,20 +347,6 @@ export function PlayerCombobox({
                     </div>
                   )
                 })}
-              </div>
-              <div
-                id={optionId(PLAYER_POSITIONS.length)}
-                role="option"
-                aria-selected={false}
-                aria-disabled={isCreating}
-                className={cn(
-                  'mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-border text-sm font-medium text-muted-foreground touch-manipulation',
-                  safeIndex === PLAYER_POSITIONS.length && 'bg-accent text-accent-foreground',
-                  isCreating && 'pointer-events-none opacity-60',
-                )}
-                {...bindOption(PLAYER_POSITIONS.length, () => chooseRow({ type: 'position', position: null, label: 'Pular' }))}
-              >
-                Pular
               </div>
             </div>
           ) : rows.length === 0 ? (
