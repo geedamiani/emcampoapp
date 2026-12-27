@@ -68,13 +68,9 @@ export default async function DashboardLayout({
       </Suspense>
       <DashboardHeader teamName={teamName} shareLink={shareLink} />
       {ownerId && (
-        <div className="w-full border-b border-border bg-muted/30 px-4 py-2">
-          <div className="mx-auto flex w-full max-w-lg items-center justify-end px-4">
-            <Suspense fallback={null}>
-              <SemesterFilter availableSemesters={availableSemesters} defaultSemester={defaultSemester || `${new Date().getFullYear()}-1`} />
-            </Suspense>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <SemesterFilter availableSemesters={availableSemesters} defaultSemester={defaultSemester} />
+        </Suspense>
       )}
       <main className="flex-1 pb-nav">
         {children}

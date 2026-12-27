@@ -27,6 +27,9 @@ export function SemesterFilter({ availableSemesters, defaultSemester }: Semester
   const router = useRouter()
   const searchParams = useSearchParams()
 
+  // These pages do not depend on the period. The agenda has its own year.
+  const hidden = pathname.endsWith('/agenda') || pathname.endsWith('/configuracoes')
+
   const semesterParam = searchParams.get('semester')
   const isValidParam =
     semesterParam === 'all' ||
@@ -36,12 +39,12 @@ export function SemesterFilter({ availableSemesters, defaultSemester }: Semester
 
   // Sync URL when semester is missing or invalid (e.g. first load)
   useEffect(() => {
-    if (!isValidParam) {
+    if (!hidden && !isValidParam) {
       const params = new URLSearchParams(searchParams.toString())
       params.set('semester', defaultSemester)
       router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     }
-  }, [pathname, searchParams, isValidParam, defaultSemester, router])
+  }, [pathname, searchParams, isValidParam, defaultSemester, router, hidden])
 
   const handleChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString())
@@ -55,24 +58,28 @@ export function SemesterFilter({ availableSemesters, defaultSemester }: Semester
     ...(currentSemester === 'all' ? [] : [currentSemester]),
   ])).sort((a, b) => Number(b) - Number(a))
 
+  if (hidden) return null
+
   return (
-    <div className="ml-auto flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">Período:</span>
-      <Select value={currentSemester} onValueChange={handleChange}>
-        <SelectTrigger className="h-8 w-[100px] text-xs border-border">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {yearOptions.map((y) => (
-            <SelectItem key={y} value={y} className="text-xs">
-              {y}
+    <div className="w-full border-b border-border bg-muted/30 px-4 py-2">
+      <div className="mx-auto flex w-full max-w-lg items-center justify-end gap-2">
+        <span className="text-xs text-muted-foreground">Período:</span>
+        <Select value={currentSemester} onValueChange={handleChange}>
+          <SelectTrigger className="h-8 w-[100px] text-xs border-border">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {yearOptions.map((y) => (
+              <SelectItem key={y} value={y} className="text-xs">
+                {y}
+              </SelectItem>
+            ))}
+            <SelectItem value="all" className="text-xs">
+              Tudo
             </SelectItem>
-          ))}
-          <SelectItem value="all" className="text-xs">
-            Tudo
-          </SelectItem>
-        </SelectContent>
-      </Select>
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   )
 }

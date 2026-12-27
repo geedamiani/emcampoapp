@@ -10,8 +10,8 @@ import './globals.css'
 const _inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Meu Time - Estatísticas de Futebol',
-  description: 'Acompanhe as estatísticas do seu time de futebol amador: gols, assistências e muito mais.',
+  title: 'Em Campo · Agenda e estatísticas do seu time',
+  description: 'Agenda do ano, partidas, gols e assistências do seu time de futebol amador.',
 }
 
 export const viewport: Viewport = {

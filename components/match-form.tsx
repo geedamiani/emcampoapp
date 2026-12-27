@@ -35,6 +35,8 @@ interface MatchFormProps {
   match?: MatchFormMatch
   /** score: opened from Registrar placar, switch starts off. */
   mode?: 'edit' | 'score'
+  /** Opened from the agenda: a new match starts as a future match on this date. */
+  scheduleOn?: string
   ownerId: string
   onClose: () => void
   onOpponentsChange?: (opponents: OpponentTeam[]) => void
@@ -67,6 +69,7 @@ export function MatchForm({
   opponents: initialOpponents,
   match,
   mode = 'edit',
+  scheduleOn,
   ownerId,
   onClose,
   onOpponentsChange,
@@ -75,10 +78,10 @@ export function MatchForm({
 }: MatchFormProps) {
   const [opponents, setOpponents] = useState(initialOpponents)
   const [opponentId, setOpponentId] = useState(match ? opponentIdOf(match) : '')
-  const [matchDate, setMatchDate] = useState(match?.match_date || todayISO())
+  const [matchDate, setMatchDate] = useState(match?.match_date || scheduleOn || todayISO())
   const [goalsFor, setGoalsFor] = useState(match?.goals_for?.toString() || '0')
   const [goalsAgainst, setGoalsAgainst] = useState(match?.goals_against?.toString() || '0')
-  const [isFuture, setIsFuture] = useState(mode !== 'score' && match?.status === 'scheduled')
+  const [isFuture, setIsFuture] = useState(mode !== 'score' && (match ? match.status === 'scheduled' : Boolean(scheduleOn)))
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
   const isEditing = !!match

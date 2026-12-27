@@ -5,6 +5,7 @@
  */
 import { createClient } from '@/lib/supabase/server'
 import { DashboardOverview } from '@/components/dashboard-overview'
+import { FirstSteps } from '@/components/first-steps'
 import { getEffectiveOwnerId } from '@/lib/get-effective-owner'
 import { resolveSemester, isDateInSemester } from '@/lib/semester'
 import { buildDashboardStats } from '@/lib/dashboard-stats'
@@ -41,6 +42,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ])
 
   const allMatches = matches || []
+  if (matches && allMatches.length === 0) return <FirstSteps hasPlayers={(players || []).length > 0} />
   const playedMatches = allMatches.filter(isPlayedMatch)
   const matchDates = playedMatchDates(allMatches)
   const semester = resolveSemester(params.semester ?? null, matchDates)
