@@ -3,7 +3,7 @@
  *
  * Periods: a 4-digit year string ("2026") or "all" (no filter).
  * URL param: ?semester=2026 or ?semester=all
- * Default: current calendar year.
+ * Default: the current year once it has a match, otherwise the latest year that has one.
  */
 
 export type Semester = string // "YYYY" | "all"
@@ -23,17 +23,23 @@ export function getSemestersWithMatches(matchDates: string[]): Semester[] {
   return Array.from(set).sort((a, b) => Number(b) - Number(a))
 }
 
-/** Default period is always the current year */
-export function getDefaultSemester(_matchDates: string[]): Semester {
-  return String(new Date().getFullYear())
+/**
+ * Default period: the current year once it has a match. Until then, the latest
+ * year with matches, so the panel is not empty when the year turns.
+ */
+export function getDefaultSemester(matchDates: string[], currentYear = String(new Date().getFullYear())): Semester {
+  const years = getSemestersWithMatches(matchDates)
+  if (years.length === 0 || years.includes(currentYear)) return currentYear
+  return years.find(year => year < currentYear) ?? years[0]
 }
 
-/** Resolve period from URL param. "all", current year, or a year with matches are valid. */
-export function resolveSemester(param: string | null, matchDates: string[]): Semester {
-  const currentYear = String(new Date().getFullYear())
-  if (!param) return currentYear
+/** Resolve period from URL param. "all" or a year with matches are valid. */
+export function resolveSemester(
+  param: string | null,
+  matchDates: string[],
+  currentYear = String(new Date().getFullYear()),
+): Semester {
   if (param === 'all') return 'all'
-  const years = getSemestersWithMatches(matchDates)
-  if (param === currentYear || years.includes(param)) return param
-  return currentYear
+  if (param && getSemestersWithMatches(matchDates).includes(param)) return param
+  return getDefaultSemester(matchDates, currentYear)
 }

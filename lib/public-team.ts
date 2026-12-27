@@ -34,6 +34,12 @@ export async function requireShareBySlug(slug: string) {
   return share
 }
 
+export const getPublicTeamName = cache(async (ownerId: string): Promise<string> => {
+  const admin = createAdminClient()
+  const { data } = await admin.auth.admin.getUserById(ownerId)
+  return (data?.user?.user_metadata?.team_name as string) || 'Meu Time'
+})
+
 export function toQueryString(searchParams: PublicSearchParams): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(searchParams)) {
@@ -84,8 +90,7 @@ export async function loadPublicOverview(
   searchParams: PublicSearchParams,
 ): Promise<{ stats: ReturnType<typeof buildDashboardStats>; nextMatch: NextMatchModel | null }> {
   const admin = createAdminClient()
-  const { data: ownerUser } = await admin.auth.admin.getUserById(ownerId)
-  const teamName = (ownerUser?.user?.user_metadata?.team_name as string) || 'Meu Time'
+  const teamName = await getPublicTeamName(ownerId)
 
   const [
     { data: matches },

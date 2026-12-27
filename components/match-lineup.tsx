@@ -51,22 +51,30 @@ interface PlayerLineup {
 
 interface MatchLineupProps {
   matchId: string
+  /** Team goals in the final score, to compare with the goals listed here. */
+  goalsFor: number
   players: Player[]
   ownerId: string
   existingMatchPlayers: ExistingMatchPlayer[]
   existingEvents: ExistingEvent[]
+  /** Cancel. The parent asks first when there are unsaved changes. */
   onClose: () => void
+  onSaved: () => void
+  onDirtyChange?: (dirty: boolean) => void
   onPlayersChange?: (players: LineupPlayerOption[]) => void
   onRefresh?: () => void
 }
 
 export function MatchLineup({
   matchId,
+  goalsFor,
   players,
   ownerId,
   existingMatchPlayers,
   existingEvents,
   onClose,
+  onSaved,
+  onDirtyChange,
   onPlayersChange,
   onRefresh,
 }: MatchLineupProps) {
@@ -108,6 +116,17 @@ export function MatchLineup({
       }))
   })
 
+  const snapshot = JSON.stringify([
+    lineup.map(l => [l.playerId, l.starter]),
+    goalEntries.map(g => [g.scorerId, g.assistantId]),
+  ])
+  const initialSnapshot = useRef(snapshot)
+  const isDirty = snapshot !== initialSnapshot.current
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty)
+  }, [isDirty, onDirtyChange])
+
   const starterCount = lineup.filter(l => l.starter).length
 
   useEffect(() => {
@@ -139,11 +158,10 @@ export function MatchLineup({
   }
 
   const addGoal = () => {
-    const firstId = lineup[0]?.playerId
-    if (!firstId) return
+    if (lineup.length === 0) return
     setGoalEntries(prev => [...prev, {
       id: crypto.randomUUID(),
-      scorerId: firstId,
+      scorerId: '',
       assistantId: null,
     }])
   }
@@ -162,6 +180,10 @@ export function MatchLineup({
   }
 
   const handleSave = async () => {
+    if (goalEntries.some(goal => !goal.scorerId)) {
+      toast.error('Escolha o autor de cada gol ou remova o gol em branco.')
+      return
+    }
     setIsSaving(true)
     try {
       const lineupPayload = lineup.map(l => ({
@@ -177,8 +199,8 @@ export function MatchLineup({
         toast.error(result.error)
         return
       }
-      toast.success(result.eventsCount ? `Escalação salva (${result.eventsCount} eventos)` : 'Escalação salva')
-      onClose()
+      toast.success(result.eventsCount ? `Escalação salva com ${result.eventsCount} ${result.eventsCount === 1 ? 'gol' : 'gols'}` : 'Escalação salva')
+      onSaved()
       if (onRefresh) onRefresh()
       else router.push('/dashboard/partidas')
     } catch (error) {
@@ -269,7 +291,12 @@ export function MatchLineup({
       {lineup.length > 0 && (
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-3">
           <div className="flex items-center justify-between mb-2 gap-2">
-            <span className="text-sm font-semibold text-foreground">Gols da partida</span>
+            <div className="min-w-0">
+              <span className="text-sm font-semibold text-foreground">Gols da partida</span>
+              <p className={cn('text-xs tabular-nums', goalEntries.length === goalsFor ? 'text-muted-foreground' : 'text-[hsl(var(--warning))]')}>
+                {goalEntries.length} de {goalsFor} {goalsFor === 1 ? 'gol do placar' : 'gols do placar'}
+              </p>
+            </div>
             <Button
               type="button"
               variant="outline"
@@ -291,7 +318,7 @@ export function MatchLineup({
                 <li key={g.id} className="flex items-center gap-2 flex-wrap">
                   <Select value={g.scorerId} onValueChange={(v) => updateGoal(g.id, 'scorerId', v)}>
                     <SelectTrigger className="h-9 flex-1 min-w-[100px] text-xs border-border" aria-label="Autor do gol">
-                      <SelectValue placeholder="Autor do gol" />
+                      <SelectValue placeholder="Autor" />
                     </SelectTrigger>
                     <SelectContent>
                       {lineup.map(p => (

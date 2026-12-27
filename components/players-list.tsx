@@ -216,7 +216,7 @@ export function PlayersList({ players, ownerId, autoOpen = false, readOnly = fal
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40">
                 <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
@@ -224,72 +224,50 @@ export function PlayersList({ players, ownerId, autoOpen = false, readOnly = fal
                     Jogador <SortIcon active={sortKey === 'name'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-12 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-[60px] px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('matches_played')} className="inline-flex items-center hover:text-foreground transition-colors">
                     Jogos <SortIcon active={sortKey === 'matches_played'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-12 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-[52px] px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   Tit.
                 </th>
-                <th className="w-12 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-[52px] px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('goals')} className="inline-flex items-center hover:text-foreground transition-colors">
                     Gols <SortIcon active={sortKey === 'goals'} dir={sortDir} />
                   </button>
                 </th>
-                <th className="w-14 px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                <th className="w-[66px] px-1 py-2 text-center text-xs font-medium text-muted-foreground">
                   <button onClick={() => handleSort('assists')} className="inline-flex items-center hover:text-foreground transition-colors">
                     Assist. <SortIcon active={sortKey === 'assists'} dir={sortDir} />
                   </button>
                 </th>
-                {!readOnly && <th className="w-16" />}
               </tr>
             </thead>
             <tbody>
               {displayedPlayers.map((player) => (
-                <tr key={player.id} className="border-b border-border last:border-0">
+                <tr
+                  key={player.id}
+                  className={cn('border-b border-border last:border-0', !readOnly && 'cursor-pointer transition-colors active:bg-secondary/50')}
+                  onClick={readOnly ? undefined : () => { setEditingPlayer(player); setSheetOpen(true) }}
+                >
                   <td className="px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium leading-tight text-foreground">{player.name}</p>
-                        <p className="text-xs text-muted-foreground">{player.position || 'Sem posição'}</p>
-                      </div>
-                    </div>
+                    {readOnly ? (
+                      <p className="truncate text-sm font-medium leading-tight text-foreground">{player.name}</p>
+                    ) : (
+                      // The click bubbles to the row. The button keeps it reachable by keyboard and VoiceOver.
+                      <button type="button" aria-label={`Editar ${player.name}`} className="block w-full truncate text-left text-sm font-medium leading-tight text-foreground">
+                        {player.name}
+                      </button>
+                    )}
+                    <p className="truncate text-xs text-muted-foreground">{player.position || 'Sem posição'}</p>
                   </td>
-                  <td className="px-2 py-2.5 text-center text-sm font-bold text-foreground">{player.matches_played}</td>
-                  <td className="px-2 py-2.5 text-center text-sm font-bold text-foreground">
+                  <td className="px-1 py-2.5 text-center text-sm font-bold text-foreground">{player.matches_played}</td>
+                  <td className="px-1 py-2.5 text-center text-sm font-bold text-foreground">
                     {getStarterRate(player.matches_played, player.matches_starter)}%
                   </td>
-                  <td className="px-2 py-2.5 text-center text-sm font-bold text-primary">{player.goals}</td>
-                  <td className="px-2 py-2.5 text-center text-sm font-bold text-foreground">{player.assists}</td>
-                  {!readOnly && (
-                    <td className="px-2 py-2.5">
-                      <div className="flex items-center justify-end gap-0.5">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                          onClick={() => { setEditingPlayer(player); setSheetOpen(true) }}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                          </svg>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          onClick={() => setDeleteId(player.id)}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" />
-                          </svg>
-                        </Button>
-                      </div>
-                    </td>
-                  )}
+                  <td className="px-1 py-2.5 text-center text-sm font-bold text-primary">{player.goals}</td>
+                  <td className="px-1 py-2.5 text-center text-sm font-bold text-foreground">{player.assists}</td>
                 </tr>
               ))}
             </tbody>
@@ -308,6 +286,7 @@ export function PlayersList({ players, ownerId, autoOpen = false, readOnly = fal
               ownerId={ownerId}
               onClose={() => setSheetOpen(false)}
               onRefresh={refreshData}
+              onDelete={editingPlayer ? () => { setSheetOpen(false); setDeleteId(editingPlayer.id) } : undefined}
             />
           </SheetContent>
         </Sheet>
@@ -317,9 +296,9 @@ export function PlayersList({ players, ownerId, autoOpen = false, readOnly = fal
         <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
           <AlertDialogContent className="bg-card border-border max-w-sm">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-foreground">Excluir jogador?</AlertDialogTitle>
+              <AlertDialogTitle className="text-foreground">Excluir {players.find(p => p.id === deleteId)?.name ?? 'jogador'}?</AlertDialogTitle>
               <AlertDialogDescription>
-                Essa ação não pode ser desfeita. Todos os eventos vinculados a esse jogador também serão excluídos.
+                Essa ação não pode ser desfeita. Os gols, assistências e escalações desse jogador, de todos os anos, também serão excluídos.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
