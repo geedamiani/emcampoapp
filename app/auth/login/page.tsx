@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { parseRecoveryHash } from '@/lib/recovery-link'
 import { authErrorMessage } from '@/lib/auth-errors'
 
 function LoginForm() {
@@ -19,6 +20,13 @@ function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect') || '/dashboard'
+
+  // Supabase falls back to the site root, which lands here, when it does not
+  // accept the reset page address. Send the person on to the right page.
+  useEffect(() => {
+    const { hash } = window.location
+    if (parseRecoveryHash(hash).kind !== 'none') window.location.replace(`/auth/nova-senha${hash}`)
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -69,7 +77,12 @@ function LoginForm() {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password" className="text-muted-foreground">Senha</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password" className="text-muted-foreground">Senha</Label>
+              <Link href="/auth/esqueci-senha" className="-my-2 py-2 text-sm text-primary underline-offset-4 hover:underline">
+                Esqueci minha senha
+              </Link>
+            </div>
             <Input
               id="password"
               type="password"
