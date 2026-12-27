@@ -15,12 +15,12 @@ type InsertResult = {
 /**
  * Creates a player the same way the player form does:
  * insert into players for this account and return the new row.
- * Position may be null when the lineup flow skips it.
+ * Position is required: players.position is NOT NULL in the database.
  */
 export async function createPlayer(
   ownerId: string,
   name: string,
-  position: string | null,
+  position: string,
 ): Promise<{ data: CreatedPlayer | null; error: string | null }> {
   const trimmed = collapseOpponentName(name)
   if (!trimmed) return { data: null, error: 'Informe o nome do jogador' }

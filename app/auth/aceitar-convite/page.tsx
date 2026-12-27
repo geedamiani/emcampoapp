@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { getInviteByToken } from './actions'
+import { acceptInviteAction, getInviteByToken } from './actions'
 
 function AceitarConviteContent() {
   const searchParams = useSearchParams()
@@ -49,23 +49,14 @@ function AceitarConviteContent() {
         return
       }
 
-      const { error } = await supabase.from('team_admins').insert({
-        owner_id: invite.owner_id,
-        admin_id: user.id,
-      })
-
-      if (error) {
-        if (error.code === '23505') {
-          setStatus('success')
-          setMessage('Você já é administrador deste time.')
-        } else {
-          setStatus('error')
-          setMessage('Erro ao aceitar convite.')
-        }
+      // RLS only lets the owner insert into team_admins, so the server action does it.
+      const accepted = await acceptInviteAction(token)
+      if (!accepted.success) {
+        setStatus('error')
+        setMessage(accepted.error || 'Erro ao aceitar convite.')
         return
       }
 
-      await supabase.from('pending_invites').delete().eq('token', token)
       setStatus('success')
       setMessage('Convite aceito! Você agora pode gerenciar o time.')
     }
