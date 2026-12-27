@@ -52,8 +52,8 @@ function LoginForm() {
               <path d="M2 12h20" stroke="currentColor" strokeWidth="2" />
             </svg>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Meu Time</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Entre para acompanhar as estatísticas</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Em Campo</h1>
+          <p className="mt-1 text-sm text-muted-foreground">A agenda e os números do seu time</p>
         </div>
         <form onSubmit={handleLogin} className="flex flex-col gap-4">
           <div className="grid gap-2">

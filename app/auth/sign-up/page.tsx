@@ -71,7 +71,8 @@ function SignUpForm() {
           setError(result.error || 'Erro ao aceitar convite.')
           return
         }
-        router.push(redirectTo)
+        // No session means Supabase is waiting for the e-mail confirmation.
+        router.push(data.session ? redirectTo : '/auth/sign-up-success')
       } else {
         setError('Erro ao criar conta. Tente novamente.')
       }
